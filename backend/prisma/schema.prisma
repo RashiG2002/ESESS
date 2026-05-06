@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  upin      String?  @unique // For patients
+  name      String
+  email     String   @unique
+  password  String
+  role      String   // ADMIN, DOCTOR, PATIENT, STAFF
+  createdAt DateTime @default(now())
+
+  patientProfile PatientProfile?
+  doctorProfile  DoctorProfile?
+  appointmentsAsPatient Appointment[] @relation("PatientAppointments")
+  appointmentsAsDoctor  Appointment[] @relation("DoctorAppointments")
+  billings              Billing[]
+  labTests              LabTest[]
+}
+
+model PatientProfile {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id])
+  dob            String?
+  gender         String?
+  contact        String?
+  address        String?
+  medicalHistory String?  
+}
+
+model DoctorProfile {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id])
+  specialization String
+  schedule       String?  
+}
+
+model Appointment {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  patient   User     @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctorId  Int
+  doctor    User     @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  date      String
+  time      String
+  status    String   // PENDING, CONFIRMED, COMPLETED, CANCELLED
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Billing {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  patient   User     @relation(fields: [patientId], references: [id])
+  amount    Float
+  status    String   // PENDING, PAID
+  type      String   // CONSULTATION, LAB_TEST
+  date      DateTime @default(now())
+}
+
+model LabTest {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  patient   User     @relation(fields: [patientId], references: [id])
+  testName  String
+  status    String   // PENDING, PROCESSING, COMPLETED
+  result    String?
+  date      DateTime @default(now())
+}
